@@ -1,102 +1,193 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useParams } from "react-router-dom"
-import { SampleFrame } from "../components/SampleFrame"
-import { Sidebar } from "../components/Sidebar"
+import { AboutPanel } from "../components/AboutPanel"
+import { CopyOverlay } from "../components/CopyOverlay"
+import { Credit } from "../components/Credit"
+import { ExamplesModal } from "../components/ExamplesModal"
+import { SampleFrame, type HighlightBox, type SampleFrameHandle } from "../components/SampleFrame"
 import { getPalette } from "../data/palettes"
-import { GITHUB_REPO } from "../repo"
+import { AVATAR_KEY, SITE_TITLE } from "../site"
 import { sampleSrcDoc } from "../sample/document"
 
-const AVATAR_KEY = "design-palettes.avatar.v1"
+type Panel = "copy" | "about" | "examples" | null
 
 export function PalettePage() {
   const { name } = useParams()
   const palette = getPalette(name)
+  const frameRef = useRef<SampleFrameHandle>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [selected, setSelected] = useState<{ id: string; label: string } | null>(null)
+  const [pinned, setPinned] = useState(false)
+  const [panel, setPanel] = useState<Panel>(null)
+  const [pinnedToken, setPinnedToken] = useState<{ id: string; label: string } | null>(null)
+  const [hoveredToken, setHoveredToken] = useState<{ id: string; label: string } | null>(null)
   const [matchCount, setMatchCount] = useState<number | null>(null)
-  const [showAvatar, setShowAvatar] = useState(() => localStorage.getItem(AVATAR_KEY) !== "0")
+  const [box, setBox] = useState<HighlightBox | null>(null)
+  const [showAvatar, setShowAvatar] = useState(() => {
+    try {
+      return localStorage.getItem(AVATAR_KEY) !== "0"
+    } catch {
+      return true
+    }
+  })
+  const leaveTimer = useRef(0)
   const srcDoc = useMemo(() => (palette ? sampleSrcDoc(palette) : ""), [palette])
+  const active = hoveredToken ?? pinnedToken
 
   useEffect(() => {
-    document.title = palette ? `${palette.name} · Design palettes` : "Design palettes"
-  }, [palette])
+    document.title = SITE_TITLE
+  }, [])
 
   useEffect(() => {
-    setSelected(null)
-    setMatchCount(null)
     setMenuOpen(false)
+    setPinned(false)
+    setPanel(null)
+    setPinnedToken(null)
+    setHoveredToken(null)
+    setBox(null)
   }, [name])
+
+  function openMenu() {
+    window.clearTimeout(leaveTimer.current)
+    setMenuOpen(true)
+  }
+
+  function scheduleClose() {
+    if (pinned) return
+    window.clearTimeout(leaveTimer.current)
+    leaveTimer.current = window.setTimeout(() => setMenuOpen(false), 220)
+  }
 
   function toggleAvatar() {
     setShowAvatar((current) => {
       const next = !current
-      localStorage.setItem(AVATAR_KEY, next ? "1" : "0")
+      try {
+        localStorage.setItem(AVATAR_KEY, next ? "1" : "0")
+      } catch {
+        // Private mode can block storage. The toggle still applies for this visit.
+      }
       return next
     })
   }
 
-  function onSelect(id: string, label: string) {
-    setMatchCount(null)
-    setSelected((current) => (current?.id === id ? null : { id, label }))
+  function openPanel(next: Panel) {
+    setPanel(next)
+    setMenuOpen(false)
+    setPinned(false)
+    if (next !== "about") {
+      setPinnedToken(null)
+      setHoveredToken(null)
+      setBox(null)
+    }
   }
 
   if (!palette) {
     return (
-      <main className="missing">
-        <h1>No palette named {name}.</h1>
-        <p>
-          <Link className="home-link" to="/palettes">
-            Browse palettes
-          </Link>
-        </p>
+      <main className="home">
+        <h1>No template named {name}.</h1>
+        <Link className="see-more" to="/">
+          <span aria-hidden="true">→</span> home
+        </Link>
       </main>
     )
   }
 
   return (
-    <div className="stage-page">
-      <header className="topbar">
-        <Link to="/">Home</Link>
-        <Link to="/palettes">Browse</Link>
-        <a href={GITHUB_REPO} target="_blank" rel="noreferrer">
-          GitHub
-        </a>
-        <button
-          className="text-btn details-toggle"
-          type="button"
-          aria-expanded={menuOpen}
-          aria-controls="palette-sidebar"
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          {menuOpen ? "Close" : "Details"}
-        </button>
-        <span className="spacer" />
-        {showAvatar ? <img className="avatar" src="/connor.png" alt="Connor" width={32} height={32} /> : null}
-        <button className="text-btn" type="button" aria-pressed={showAvatar} onClick={toggleAvatar}>
-          {showAvatar ? "Hide portrait" : "Show portrait"}
-        </button>
-      </header>
-      <div className="workspace">
-        <Sidebar
-          palette={palette}
-          open={menuOpen}
-          selectedId={selected?.id ?? null}
-          matchCount={matchCount}
-          onSelect={onSelect}
-        />
-        <div className="stage">
-          <SampleFrame
-            className="sample-frame"
-            title={`${palette.name} sample`}
-            srcDoc={srcDoc}
-            highlightId={selected?.id ?? null}
-            highlightLabel={selected?.label ?? ""}
-            onHighlightResult={(id, count) => {
-              if (id === (selected?.id ?? null)) setMatchCount(count)
+    <div className="template">
+      <SampleFrame
+        ref={frameRef}
+        className="sample-frame"
+        title={`${palette.meta.title} sample`}
+        srcDoc={srcDoc}
+        highlightId={panel === "about" ? (active?.id ?? null) : null}
+        highlightLabel={active?.label ?? ""}
+        onHighlightResult={(id, count, rect) => {
+          if (id !== (active?.id ?? null)) return
+          setMatchCount(count)
+          setBox(rect)
+        }}
+      />
+
+      <div
+        className="face-anchor"
+        onMouseEnter={openMenu}
+        onMouseLeave={scheduleClose}
+      >
+        {showAvatar ? (
+          <button
+            className="face"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="face-menu"
+            onClick={() => {
+              setPinned((value) => !value)
+              setMenuOpen(true)
             }}
-          />
-        </div>
+          >
+            <img src="/connor.png" alt="Connor" width={56} height={56} />
+          </button>
+        ) : (
+          <button className="menu-fallback" type="button" onClick={openMenu}>
+            Menu
+          </button>
+        )}
       </div>
+
+      <aside
+        id="face-menu"
+        className={menuOpen ? "slide open" : "slide"}
+        onMouseEnter={openMenu}
+        onMouseLeave={scheduleClose}
+      >
+        <nav>
+          <Link to="/" onClick={() => setMenuOpen(false)}>
+            Go home
+          </Link>
+          <button type="button" onClick={() => openPanel("copy")}>
+            Copy
+          </button>
+          <button type="button" onClick={() => openPanel("about")}>
+            About
+          </button>
+          <button type="button" onClick={() => openPanel("examples")}>
+            Examples
+          </button>
+        </nav>
+        <div className="slide-foot">
+          <button type="button" aria-pressed={showAvatar} onClick={toggleAvatar}>
+            {showAvatar ? "Hide portrait" : "Show portrait"}
+          </button>
+          <Credit by={palette.meta.by} byUrl={palette.meta.byUrl} />
+        </div>
+      </aside>
+
+      {panel === "copy" ? <CopyOverlay palette={palette} onClose={() => setPanel(null)} /> : null}
+      {panel === "about" ? (
+        <AboutPanel
+          palette={palette}
+          frameRef={frameRef}
+          selectedId={active?.id ?? null}
+          matchCount={matchCount}
+          box={box}
+          onHover={(id, label) => {
+            setMatchCount(null)
+            setHoveredToken(id ? { id, label } : null)
+          }}
+          onSelect={(id, label) => {
+            setMatchCount(null)
+            setPinnedToken((current) => (current?.id === id ? null : { id, label }))
+            setHoveredToken(null)
+          }}
+          onClose={() => {
+            setPanel(null)
+            setPinnedToken(null)
+            setHoveredToken(null)
+            setBox(null)
+          }}
+        />
+      ) : null}
+      {panel === "examples" ? (
+        <ExamplesModal examples={palette.examples} onClose={() => setPanel(null)} />
+      ) : null}
     </div>
   )
 }

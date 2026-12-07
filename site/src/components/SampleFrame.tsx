@@ -1,4 +1,11 @@
-import { useEffect, useRef } from "react"
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react"
+
+export type HighlightBox = {
+  top: number
+  left: number
+  width: number
+  height: number
+}
 
 type SampleFrameProps = {
   srcDoc: string
@@ -6,22 +13,35 @@ type SampleFrameProps = {
   className?: string
   highlightId?: string | null
   highlightLabel?: string
-  onHighlightResult?: (id: string | null, count: number) => void
+  onHighlightResult?: (id: string | null, count: number, rect: HighlightBox | null) => void
   interactive?: boolean
 }
 
-export function SampleFrame({
-  srcDoc,
-  title,
-  className,
-  highlightId = null,
-  highlightLabel = "",
-  onHighlightResult,
-  interactive = true,
-}: SampleFrameProps) {
+export type SampleFrameHandle = {
+  element: HTMLIFrameElement | null
+}
+
+export const SampleFrame = forwardRef<SampleFrameHandle, SampleFrameProps>(function SampleFrame(
+  {
+    srcDoc,
+    title,
+    className,
+    highlightId = null,
+    highlightLabel = "",
+    onHighlightResult,
+    interactive = true,
+  },
+  ref,
+) {
   const frameRef = useRef<HTMLIFrameElement>(null)
   const onResult = useRef(onHighlightResult)
   onResult.current = onHighlightResult
+
+  useImperativeHandle(ref, () => ({
+    get element() {
+      return frameRef.current
+    },
+  }))
 
   function postHighlight() {
     if (!interactive) return
@@ -43,9 +63,14 @@ export function SampleFrame({
     if (!interactive) return
     function onMessage(event: MessageEvent) {
       if (event.source !== frameRef.current?.contentWindow) return
-      const data = event.data as { type?: string; id?: string | null; count?: number } | null
+      const data = event.data as {
+        type?: string
+        id?: string | null
+        count?: number
+        rect?: HighlightBox | null
+      } | null
       if (!data || data.type !== "palette-highlight-result") return
-      onResult.current?.(data.id ?? null, data.count ?? 0)
+      onResult.current?.(data.id ?? null, data.count ?? 0, data.rect ?? null)
     }
     window.addEventListener("message", onMessage)
     return () => window.removeEventListener("message", onMessage)
@@ -62,4 +87,4 @@ export function SampleFrame({
       aria-hidden={interactive ? undefined : true}
     />
   )
-}
+})

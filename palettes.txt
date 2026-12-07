@@ -1,2 +1,2 @@
 # One palette name per line. The installer prints this list when a name is unknown.
-path
+si

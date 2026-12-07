@@ -1,11 +1,11 @@
 #!/bin/sh
-# Install the Path design profile into the current project.
+# Install si into the current project.
 # POSIX sh. Needs curl only when downloading. Safe to run twice.
 #
-#   curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/path/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/si/install.sh | sh
 #   curl -fsSL .../install.sh | sh -s -- --ref v1.0.0
-#   sh palettes/path/install.sh --dest ../other-app
-#   sh palettes/path/install.sh --force
+#   sh palettes/si/install.sh --dest ../other-app
+#   sh palettes/si/install.sh --force
 #
 # Run as a file, with no --ref and no --base, and it copies the kit beside this script.
 # Piped to sh, it downloads from GitHub.
@@ -26,7 +26,7 @@ usage() {
   cat <<'EOF'
 Usage: install.sh [--force] [--ref REF] [--source DIR] [--base URL] [--dest DIR]
 
-Install the Path design profile into a project.
+Install si into a project.
 
   --dest DIR     Project root (default: current directory)
   --source DIR   Copy from a local palette directory
@@ -37,9 +37,9 @@ Install the Path design profile into a project.
 Environment: PATH_DESIGN_REF, PATH_DESIGN_SOURCE, PATH_DESIGN_BASE, PATH_DESIGN_DEST
 
 Examples:
-  curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/path/install.sh | sh
-  curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/path/install.sh | sh -s -- --ref v1.0.0
-  sh palettes/path/install.sh --dest ../other-app
+  curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/si/install.sh | sh
+  curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/si/install.sh | sh -s -- --ref v1.0.0
+  sh palettes/si/install.sh --dest ../other-app
 EOF
 }
 
@@ -112,7 +112,7 @@ fi
 BASE=${BASE%/}
 
 if [ -z "$SOURCE" ] && [ -z "$BASE" ]; then
-  BASE="https://raw.githubusercontent.com/conconthecoder/design-palettes/${REF}/palettes/path"
+  BASE="https://raw.githubusercontent.com/conconthecoder/design-palettes/${REF}/palettes/si"
 fi
 
 if [ -n "$SOURCE" ] && [ ! -d "$SOURCE" ]; then
@@ -168,9 +168,9 @@ block_matches() {
   match_snippet=$2
   match_tmp=$(mktemp)
   awk '
-    /<!-- path-design:start -->/ { p = 1 }
+    /<!-- si-design:start -->/ { p = 1 }
     p { print }
-    /<!-- path-design:end -->/ { if (p) exit }
+    /<!-- si-design:end -->/ { if (p) exit }
   ' "$match_file" > "$match_tmp"
   if cmp -s "$match_tmp" "$match_snippet"; then
     rm -f "$match_tmp"
@@ -188,14 +188,14 @@ replace_block() {
   replace_skipping=0
   while IFS= read -r replace_line || [ -n "$replace_line" ]; do
     case "$replace_line" in
-      "<!-- path-design:start -->")
+      "<!-- si-design:start -->")
         if [ "$replace_inserted" -eq 0 ]; then
           cat "$replace_snippet" >> "$replace_tmp"
           replace_inserted=1
         fi
         replace_skipping=1
         ;;
-      "<!-- path-design:end -->")
+      "<!-- si-design:end -->")
         replace_skipping=0
         ;;
       *)
@@ -222,7 +222,7 @@ apply_snippet() {
     echo "created $apply_dest_rel"
     return
   fi
-  if grep -q "path-design:start" "$apply_dest"; then
+  if grep -q "si-design:start" "$apply_dest"; then
     if block_matches "$apply_dest" "$apply_tmp"; then
       echo "unchanged $apply_dest_rel"
       rm -f "$apply_tmp"
@@ -246,12 +246,12 @@ apply_snippet() {
 }
 
 if [ -n "$SOURCE" ]; then
-  echo "Installing Path design profile from $SOURCE into $DEST"
+  echo "Installing si from $SOURCE into $DEST"
 else
-  echo "Installing Path design profile from $BASE into $DEST"
+  echo "Installing si from $BASE into $DEST"
 fi
 
-install_file path-design.css design/path-design.css
+install_file si-design.css design/si-design.css
 install_file tokens.json design/tokens.json
 install_file tailwind.preset.js design/tailwind.preset.js
 install_file DESIGN.md design/DESIGN.md
@@ -263,12 +263,12 @@ apply_snippet snippets/CLAUDE.md CLAUDE.md
 
 cat <<EOF
 
-Path design profile is in $DEST/design.
+si is in $DEST/design.
 
 Import the stylesheet once:
-  <link rel="stylesheet" href="design/path-design.css">
+  <link rel="stylesheet" href="design/si-design.css">
 or
-  import "./design/path-design.css"
+  import "./design/si-design.css"
 
 Open design/example.html to see the components.
 design/DESIGN.md is the whole spec. Paste that file into an agent when you want the look without the CSS.

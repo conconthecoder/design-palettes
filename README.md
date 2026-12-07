@@ -6,14 +6,14 @@ A palette is a folder in `palettes/`. Its `DESIGN.md` is the whole spec: every t
 
 ## Palettes
 
-- **path** — pure black, white as the only emphasis, `#c8b99a` only for in-progress, square corners, 1px lines, Geist, ellipse-and-arrow logo. [Files](palettes/path/).
+- **si** — pure black, white as the only emphasis, `#c8b99a` only for in-progress, square corners, 1px lines, Geist, ellipse-and-arrow logo. [Files](palettes/si/). `path` is an alias: `sh -s path` installs si.
 
 ## Install
 
 From the project you want to style:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/install.sh | sh -s path
+curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/install.sh | sh -s si
 ```
 
 An unknown name exits with an error and prints the palette list:
@@ -22,7 +22,7 @@ An unknown name exits with an error and prints the palette list:
 Unknown palette: nope
 
 Available palettes:
-  path
+  si
 ```
 
 The installer writes:
@@ -38,15 +38,15 @@ The installer writes:
 Text already in `AGENTS.md` or `CLAUDE.md` stays. The new block is wrapped in `<!-- <palette>-design:start -->` and `<!-- <palette>-design:end -->`. A later run finds that block and leaves it when it matches. Files that differ stay as they are until you pass `--force`.
 
 ```bash
-sh install.sh path --dest ../other-app
-node install.mjs path --dest ../other-app
-curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/install.mjs | node --input-type=module - path
+sh install.sh si --dest ../other-app
+node install.mjs si --dest ../other-app
+curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/install.mjs | node --input-type=module - si
 ```
 
 Then import the stylesheet once:
 
 ```html
-<link rel="stylesheet" href="design/path-design.css" />
+<link rel="stylesheet" href="design/si-design.css" />
 ```
 
 Tailwind v3 can add `presets: [require("./design/tailwind.preset.js")]`. The stylesheet still has to load.
@@ -61,6 +61,10 @@ palettes/<name>/
   <name>-design.css
   tokens.json
   tailwind.preset.js
+  meta.json
+  preview.png
+  examples.json         # optional real sites
+  examples/<slug>.png   # screenshot for each example
   README.md
   .cursor/rules/design-profile.mdc
   snippets/AGENTS.md
@@ -69,7 +73,19 @@ palettes/<name>/
   mark.svg              # optional logo
 ```
 
-`DESIGN.md` has to stand on its own. Write every color, size, and state in the file, and open with a fenced prompt an agent can paste into a chat. `palettes/path/DESIGN.md` is the model.
+`meta.json` is what the showcase card reads:
+
+```json
+{
+  "title": "si",
+  "summary": "one quiet sentence",
+  "tags": ["one", "two", "three"],
+  "by": "conconthecoder",
+  "byUrl": "https://github.com/conconthecoder"
+}
+```
+
+`DESIGN.md` has to stand on its own. Write every color, size, and state in the file, and open with a fenced prompt an agent can paste into a chat. `palettes/si/DESIGN.md` is the model.
 
 `snippets/AGENTS.md` and `snippets/CLAUDE.md` are the block that gets appended. The first line is `<!-- <name>-design:start -->` and the last line is `<!-- <name>-design:end -->`. Point agents at `design/DESIGN.md` after install, and at `palettes/<name>/DESIGN.md` in this repo.
 
@@ -81,11 +97,11 @@ Check it from a checkout:
 sh install.sh <name> --dest /tmp/palette-test
 ```
 
-The showcase reads `palettes/*/tokens.json` (plus each palette’s CSS, `DESIGN.md`, and `mark.svg`). A new folder becomes a card on the next build.
+The showcase reads `palettes/*/tokens.json` and `meta.json`. A new folder becomes a card on the next build. `preview.png` is the card image.
 
 ## Showcase
 
-The site in `site/` is a static browser for the library. Home introduces it. Browse shows a live miniature of every palette. A palette page renders a sample app with that palette’s real CSS and lists every token.
+The site in `site/` is a white index of the templates. A template page is the sample, full bleed. Connor’s portrait sits in the corner and opens Go home, Copy, About, and Examples.
 
 ```bash
 cd site
@@ -93,7 +109,27 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. These routes load on refresh: `/`, `/palettes`, `/palettes/path`.
+Open http://localhost:5173. `/` and `/palettes/si` load on refresh. `/palettes` goes home. `/palettes/path` redirects to `/palettes/si`.
+
+Regenerate the card screenshot after the sample changes:
+
+```bash
+cd site
+npm run build
+npm run capture
+```
+
+That writes `palettes/<name>/preview.png` and a screenshot for each URL in `examples.json`.
+
+### Add an example
+
+Examples are real sites, not mock pages. Append one object to `palettes/<name>/examples.json`:
+
+```json
+{ "name": "Path", "url": "https://path-sage.vercel.app", "by": "conconthecoder", "byUrl": "https://github.com/conconthecoder" }
+```
+
+Then run `npm run capture` from `site/`. It saves `palettes/<name>/examples/<slug>.png` (Path becomes `path.png`). The popup shows that shot, and a live frame when the site allows embedding. The name and URL open the site in a new tab.
 
 ### Deploy
 

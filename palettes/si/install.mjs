@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Node entry for the Path design profile installer. Same flags as install.sh.
 //
-//   node palettes/path/install.mjs --dest ../other-app
-//   curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/path/install.mjs | node --input-type=module
+//   node palettes/si/install.mjs --dest ../other-app
+//   curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/si/install.mjs | node --input-type=module
 //
 // A checkout runs the install.sh beside this file. A piped copy downloads that script, then runs it.
 
@@ -42,14 +42,14 @@ const sibling = dir ? path.join(dir, "install.sh") : null
 if (sibling && existsSync(sibling)) run(sibling)
 
 const ref = argValue("ref") || process.env.PATH_DESIGN_REF || "main"
-const base = (argValue("base") || process.env.PATH_DESIGN_BASE || `https://raw.githubusercontent.com/conconthecoder/design-palettes/${ref}/palettes/path`).replace(/\/$/, "")
+const base = (argValue("base") || process.env.PATH_DESIGN_BASE || `https://raw.githubusercontent.com/conconthecoder/design-palettes/${ref}/palettes/si`).replace(/\/$/, "")
 const url = `${base}/install.sh`
 const response = await fetch(url)
 if (!response.ok) {
   console.error(`Could not download ${url} (${response.status})`)
   process.exit(1)
 }
-const temp = mkdtempSync(path.join(tmpdir(), "path-design-"))
+const temp = mkdtempSync(path.join(tmpdir(), "si-design-"))
 const shPath = path.join(temp, "install.sh")
 writeFileSync(shPath, await response.text(), { mode: 0o755 })
 const result = spawnSync("sh", [shPath, ...args], { stdio: "inherit" })

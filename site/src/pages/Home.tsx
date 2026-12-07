@@ -1,31 +1,41 @@
 import { useEffect } from "react"
 import { Link } from "react-router-dom"
+import { Credit } from "../components/Credit"
 import { palettes } from "../data/palettes"
+import { SITE_TITLE } from "../site"
 
 export function Home() {
   useEffect(() => {
-    document.title = "Design palettes"
+    document.title = SITE_TITLE
   }, [])
 
   return (
     <main className="home">
-      <h1>Design palettes</h1>
-      <p className="lede">
-        Drop-in profiles for new builds. Cursor, T3 Code, and Claude Code read the same spec and match the look.
-      </p>
-      <Link className="home-link" to="/palettes">
-        Browse palettes
-      </Link>
-      <ul className="palette-index">
+      <h1>{SITE_TITLE}</h1>
+      <div className="cards">
         {palettes.map((palette) => (
-          <li key={palette.name}>
-            <Link to={`/palettes/${palette.name}`}>
-              <strong>{palette.name}</strong>
-              <span>{palette.description}</span>
+          <article key={palette.name} className="card">
+            {palette.previewUrl ? (
+              <img src={palette.previewUrl} alt="" />
+            ) : (
+              <div className="card-fallback" />
+            )}
+            <h2>{palette.meta.title}</h2>
+            {palette.meta.summary ? <p className="summary">{palette.meta.summary}</p> : null}
+            {palette.meta.tags.length > 0 ? (
+              <ul className="tags">
+                {palette.meta.tags.map((tag) => (
+                  <li key={tag}>{tag}</li>
+                ))}
+              </ul>
+            ) : null}
+            <Credit by={palette.meta.by} byUrl={palette.meta.byUrl} />
+            <Link className="see-more" to={`/palettes/${palette.name}`}>
+              <span aria-hidden="true">→</span> see more
             </Link>
-          </li>
+          </article>
         ))}
-      </ul>
+      </div>
     </main>
   )
 }

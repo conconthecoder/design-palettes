@@ -2,9 +2,10 @@
 # Install a design palette into the current project.
 # POSIX sh. Needs curl only when downloading. Safe to run twice.
 #
-#   curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/install.sh | sh -s path
+#   curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/install.sh | sh -s si
+#   sh install.sh si --dest ../other-app
 #   sh install.sh path --dest ../other-app
-#   sh install.sh path --base file:///path/to/design-palettes --dest ../other-app
+#   sh install.sh si --base file:///path/to/design-palettes --dest ../other-app
 #
 # Run as a file from this repo, with no --ref and no --base, and it copies palettes/<name>/.
 # Piped to sh, it downloads that palette from GitHub.
@@ -50,7 +51,7 @@ Usage: install.sh <palette> [--force] [--ref REF] [--source DIR] [--base URL] [-
 
 Install a design palette into a project.
 
-  <palette>      Palette name, for example path
+  <palette>      Palette name, for example si
   --dest DIR     Project root (default: current directory)
   --source DIR   Copy from a local checkout or a palette directory
   --ref REF      Git ref to download (default: main, or DESIGN_PALETTES_REF)
@@ -63,10 +64,12 @@ The block appended to AGENTS.md and CLAUDE.md is whatever the palette ships
 between its start and end markers. Existing text outside that block stays.
 
 Examples:
-  curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/install.sh | sh -s path
-  curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/install.sh | sh -s path --ref v1.0.0
-  sh install.sh path --dest ../other-app
-  node install.mjs path --dest ../other-app
+  curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/install.sh | sh -s si
+  curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/install.sh | sh -s si --ref v1.0.0
+  sh install.sh si --dest ../other-app
+  node install.mjs si --dest ../other-app
+
+path is an alias for si.
 EOF
 }
 
@@ -391,6 +394,11 @@ for rest in "$@"; do
   fi
   PALETTE=$rest
 done
+
+# The palette used to be called path. The files live under palettes/si.
+if [ "$PALETTE" = "path" ]; then
+  PALETTE=si
+fi
 
 if [ -z "$PALETTE" ]; then
   echo "Missing palette name." >&2

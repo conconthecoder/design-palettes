@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Node entry for the design palette installer. Same arguments as install.sh.
 //
-//   node install.mjs path --dest ../other-app
+//   node install.mjs si --dest ../other-app
 //   curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/install.mjs | node --input-type=module - path
 //
 // A checkout runs the install.sh beside this file. A piped copy downloads that script, then runs it.

@@ -1,30 +1,30 @@
-# Path design kit
+# si
 
 Drop Path’s look into another project. Black page, white type, thin lines, square corners, Geist.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/install.sh | sh -s path
+curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/install.sh | sh -s si
 ```
 
 Or install this palette directly:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/path/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/si/install.sh | sh
 ```
 
 That writes `design/` (CSS, tokens, Tailwind preset, the mark, a specimen page) and `.cursor/rules/design-profile.mdc`. It appends a short block to `AGENTS.md` and `CLAUDE.md`, or creates those files. Run it again and it leaves existing files alone. `--force` replaces them.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/path/install.sh | sh -s -- --ref v1.0.0
-curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/path/install.sh | sh -s -- --force
-sh palettes/path/install.sh --dest ../other-app
-node palettes/path/install.mjs --dest ../other-app
+curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/si/install.sh | sh -s -- --ref v1.0.0
+curl -fsSL https://raw.githubusercontent.com/conconthecoder/design-palettes/main/palettes/si/install.sh | sh -s -- --force
+sh palettes/si/install.sh --dest ../other-app
+node palettes/si/install.mjs --dest ../other-app
 ```
 
 Then import the stylesheet once:
 
 ```html
-<link rel="stylesheet" href="design/path-design.css" />
+<link rel="stylesheet" href="design/si-design.css" />
 ```
 
 ```html

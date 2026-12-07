@@ -56,11 +56,26 @@ const HIGHLIGHT_SCRIPT = `
   label.hidden = true;
   document.body.append(label);
   let current = null;
+  let currentId = null;
   const safe = /^[A-Za-z0-9.]+$/;
+  function rectOf(el) {
+    const rect = el.getBoundingClientRect();
+    return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
+  }
+  function emit(id, nodes) {
+    const first = nodes && nodes[0];
+    parent.postMessage({
+      type: "palette-highlight-result",
+      id: id,
+      count: nodes ? nodes.length : 0,
+      rect: first ? rectOf(first) : null
+    }, "*");
+  }
   function clearHits() {
     document.querySelectorAll("[data-hit]").forEach((el) => el.removeAttribute("data-hit"));
     label.hidden = true;
     current = null;
+    currentId = null;
   }
   function place(el) {
     const rect = el.getBoundingClientRect();
@@ -72,11 +87,12 @@ const HIGHLIGHT_SCRIPT = `
     if (!data || data.type !== "palette-highlight") return;
     clearHits();
     if (!data.id || !safe.test(data.id)) {
-      parent.postMessage({ type: "palette-highlight-result", id: data && data.id, count: 0 }, "*");
+      emit(data && data.id, []);
       return;
     }
     const nodes = document.querySelectorAll('[data-token~="' + data.id + '"]');
     nodes.forEach((el) => el.setAttribute("data-hit", "on"));
+    currentId = data.id;
     if (nodes[0]) {
       current = nodes[0];
       label.textContent = data.label || data.id;
@@ -84,9 +100,13 @@ const HIGHLIGHT_SCRIPT = `
       current.scrollIntoView({ block: "center", behavior: "smooth" });
       place(current);
     }
-    parent.postMessage({ type: "palette-highlight-result", id: data.id, count: nodes.length }, "*");
+    emit(data.id, nodes);
   });
-  window.addEventListener("scroll", () => { if (current) place(current); }, true);
+  window.addEventListener("scroll", () => {
+    if (!current) return;
+    place(current);
+    emit(currentId, [current]);
+  }, true);
 })();
 </script>
 `
@@ -100,8 +120,8 @@ function markHtml(palette: Palette, className: string): string {
 }
 
 function kitBody(palette: Palette): string {
-  const p = palette.name
-  const title = palette.name.slice(0, 1).toUpperCase() + palette.name.slice(1)
+  const p = palette.classPrefix
+  const title = palette.meta.title
   const mark = markHtml(palette, `${p}-mark`)
   return `
     <a class="${p}-skip" href="#content">Skip to content</a>
@@ -224,7 +244,7 @@ function genericBody(palette: Palette): string {
   const titleSize = leafValue(tokens, "fontSize", "title") ?? "1.75rem"
   const bodySize = leafValue(tokens, "fontSize", "body") ?? "0.9375rem"
   const weight = leafValue(tokens, "fontWeight", "medium") ?? "500"
-  const title = palette.name.slice(0, 1).toUpperCase() + palette.name.slice(1)
+  const title = palette.meta.title
   const mark = markHtml(palette, "sample-mark")
   return `
     <style>
@@ -293,15 +313,15 @@ function genericBody(palette: Palette): string {
   `
 }
 
-export function sampleSrcDoc(palette: Palette): string {
-  const bodyClass = palette.kit ? "" : "sample"
-  const body = palette.kit ? kitBody(palette) : genericBody(palette)
+export function sampleSrcDoc(palette: Palette, innerHtml?: string): string {
+  const bodyClass = innerHtml || palette.kit ? "" : "sample"
+  const body = innerHtml ?? (palette.kit ? kitBody(palette) : genericBody(palette))
   return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${esc(palette.name)} sample</title>
+    <title>${esc(palette.meta.title)} sample</title>
     <style>
 ${styleText(palette.css)}
 ${HIGHLIGHT_CSS}

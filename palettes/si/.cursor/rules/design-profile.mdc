@@ -3,12 +3,12 @@ description: Path visual design profile. Apply it to every interface.
 alwaysApply: true
 ---
 
-# Path design profile
+# si
 
-Follow the Path design profile for every screen, component, and style.
+Follow si for every screen, component, and style.
 
-- Read `design/DESIGN.md` when that file exists. Otherwise read `palettes/path/DESIGN.md`. That file is the whole spec, with every value inline. Follow it even when the CSS file is absent.
-- When `design/path-design.css` or `palettes/path/path-design.css` exists, use its custom properties and `path-*` classes instead of re-deriving them. Do not invent a parallel palette, type scale, radius, or shadow.
+- Read `design/DESIGN.md` when that file exists. Otherwise read `palettes/si/DESIGN.md`. That file is the whole spec, with every value inline. Follow it even when the CSS file is absent.
+- When `design/si-design.css` or `palettes/si/si-design.css` exists, use its custom properties and `path-*` classes instead of re-deriving them. Do not invent a parallel palette, type scale, radius, or shadow.
 - Dark only. The page is `#000000`. Text is `#ffffff`. Secondary text is `#9a9a9a`. Faint labels are `#6f6f6f`.
 - White is the only emphasis. `#c8b99a` is reserved for an in-progress status. Do not use it as a brand color, and do not add red.
 - Square corners on controls, menus, and dialogs. No gradients. No drop shadows. Lines are 1px, white at low opacity. Cards are type, not boxes.

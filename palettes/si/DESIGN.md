@@ -1,13 +1,13 @@
-# Path design profile
+# si
 
-This file is the whole profile. Paste it into a chat or drop it in a repo and build from the values below. You do not need `path-design.css`, `tokens.json`, or a Tailwind config. If `path-design.css` is already in the project, use its `path-*` classes instead of re-deriving them. The numbers here are the spec either way.
+This file is the whole profile. Paste it into a chat or drop it in a repo and build from the values below. You do not need `si-design.css`, `tokens.json`, or a Tailwind config. If `si-design.css` is already in the project, use its `path-*` classes instead of re-deriving them. The numbers here are the spec either way.
 
 They were taken from the Path app as it renders: `src/index.css`, and the classes on the shell, goals, steps, menus, and dialogs. A few theme slots exist and are listed so they are not mistaken for the look.
 
 ## Paste this into an AI coding agent
 
 ```
-Build UI that looks like Path. This message is the spec. Do not invent a palette, font, radius, shadow, or accent. Do not use a component library's defaults (no shadcn radius, no gray cards, no light theme, no red destructive color).
+Build UI that looks like si. This message is the spec. Do not invent a palette, font, radius, shadow, or accent. Do not use a component library's defaults (no shadcn radius, no gray cards, no light theme, no red destructive color).
 
 Dark only. color-scheme: dark. Page, cards, menus, and dialogs are #000000. Text is #ffffff. Secondary text is #9a9a9a. Faint labels and tags are #6f6f6f. Placeholders are #8f8f8f. Text buttons are #cfcfcf. Icons are #c4c4c4.
 
@@ -445,7 +445,7 @@ See Layout. Text buttons in the header use the text-button states. Gap between t
 
 Set the document to the base rules (black page, the font stack, tracking -0.011em, line-height 1.5, the focus ring, selection, `color-scheme: dark`). Then apply the component tables. Use the hex and rgba values as written. A 44px target, a 1px rule, and radius 0 will get you closer than a polished component library.
 
-If the project already has `path-design.css`, import it once and use the classes: `path-shell`, `path-header`, `path-brand`, `path-mark`, `path-btn` with `path-btn-text`, `path-btn-solid`, or `path-btn-line`, `path-input`, `path-field`, `path-card`, `path-row`, `path-check`, `path-progress`, `path-tag`, `path-toast`, `path-empty`, `path-menu`, `path-panel`, `path-dialog`. Custom properties are the `--path-*` names in the tables (`--path-muted`, `--path-space-8`, `--path-text-title`, `--path-radius`).
+If the project already has `si-design.css`, import it once and use the classes: `path-shell`, `path-header`, `path-brand`, `path-mark`, `path-btn` with `path-btn-text`, `path-btn-solid`, or `path-btn-line`, `path-input`, `path-field`, `path-card`, `path-row`, `path-check`, `path-progress`, `path-tag`, `path-toast`, `path-empty`, `path-menu`, `path-panel`, `path-dialog`. Custom properties are the `--path-*` names in the tables (`--path-muted`, `--path-space-8`, `--path-text-title`, `--path-radius`).
 
 `tokens.json` repeats these values for tools. `tailwind.preset.js` maps them for Tailwind v3 (`presets: [require("./design/tailwind.preset.js")]`). Neither file is required to match the look. Tailwind’s `rounded-lg`, `shadow-md`, and default gray scale are not part of Path.
 
