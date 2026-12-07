@@ -80,3 +80,23 @@ Check it from a checkout:
 ```bash
 sh install.sh <name> --dest /tmp/palette-test
 ```
+
+The showcase reads `palettes/*/tokens.json` (plus each palette’s CSS, `DESIGN.md`, and `mark.svg`). A new folder becomes a card on the next build.
+
+## Showcase
+
+The site in `site/` is a static browser for the library. Home introduces it. Browse shows a live miniature of every palette. A palette page renders a sample app with that palette’s real CSS and lists every token.
+
+```bash
+cd site
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. These routes load on refresh: `/`, `/palettes`, `/palettes/path`.
+
+### Deploy
+
+Import this repository on Vercel and leave the root directory as the repository root. The root `vercel.json` builds `site/`, publishes `site/dist`, and rewrites every path to `index.html` so client routes survive a refresh.
+
+To point the Vercel project at the site folder instead, set the root directory to `site`. `site/vercel.json` has the same rewrite, and Vercel will detect Vite from `site/package.json`.
