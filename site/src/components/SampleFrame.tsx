@@ -13,7 +13,9 @@ type SampleFrameProps = {
   className?: string
   highlightId?: string | null
   highlightLabel?: string
+  highlightReserve?: number
   onHighlightResult?: (id: string | null, count: number, rect: HighlightBox | null) => void
+  onEscape?: () => void
   interactive?: boolean
 }
 
@@ -28,14 +30,18 @@ export const SampleFrame = forwardRef<SampleFrameHandle, SampleFrameProps>(funct
     className,
     highlightId = null,
     highlightLabel = "",
+    highlightReserve = 0,
     onHighlightResult,
+    onEscape,
     interactive = true,
   },
   ref,
 ) {
   const frameRef = useRef<HTMLIFrameElement>(null)
   const onResult = useRef(onHighlightResult)
+  const onEscapeRef = useRef(onEscape)
   onResult.current = onHighlightResult
+  onEscapeRef.current = onEscape
 
   useImperativeHandle(ref, () => ({
     get element() {
@@ -46,7 +52,12 @@ export const SampleFrame = forwardRef<SampleFrameHandle, SampleFrameProps>(funct
   function postHighlight() {
     if (!interactive) return
     frameRef.current?.contentWindow?.postMessage(
-      { type: "palette-highlight", id: highlightId, label: highlightLabel },
+      {
+        type: "palette-highlight",
+        id: highlightId,
+        label: highlightLabel,
+        reserveBottom: highlightReserve,
+      },
       "*",
     )
   }
@@ -54,10 +65,15 @@ export const SampleFrame = forwardRef<SampleFrameHandle, SampleFrameProps>(funct
   useEffect(() => {
     if (!interactive) return
     frameRef.current?.contentWindow?.postMessage(
-      { type: "palette-highlight", id: highlightId, label: highlightLabel },
+      {
+        type: "palette-highlight",
+        id: highlightId,
+        label: highlightLabel,
+        reserveBottom: highlightReserve,
+      },
       "*",
     )
-  }, [interactive, highlightId, highlightLabel, srcDoc])
+  }, [interactive, highlightId, highlightLabel, highlightReserve, srcDoc])
 
   useEffect(() => {
     if (!interactive) return
@@ -69,7 +85,11 @@ export const SampleFrame = forwardRef<SampleFrameHandle, SampleFrameProps>(funct
         count?: number
         rect?: HighlightBox | null
       } | null
-      if (!data || data.type !== "palette-highlight-result") return
+      if (!data || (data.type !== "palette-highlight-result" && data.type !== "palette-escape")) return
+      if (data.type === "palette-escape") {
+        onEscapeRef.current?.()
+        return
+      }
       onResult.current?.(data.id ?? null, data.count ?? 0, data.rect ?? null)
     }
     window.addEventListener("message", onMessage)

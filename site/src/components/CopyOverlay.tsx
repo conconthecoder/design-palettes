@@ -39,7 +39,14 @@ export function CopyOverlay({ palette, onClose }: CopyOverlayProps) {
       <div className="overlay-card glass" role="dialog" aria-labelledby="copy-title">
         <div className="overlay-head">
           <h2 id="copy-title">Copy</h2>
-          <button type="button" onClick={onClose}>
+          <button
+            type="button"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation()
+              onClose()
+            }}
+          >
             Close
           </button>
         </div>

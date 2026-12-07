@@ -28,8 +28,21 @@ export function PalettePage() {
   const [hoveredToken, setHoveredToken] = useState<{ id: string; label: string } | null>(null)
   const [matchCount, setMatchCount] = useState<number | null>(null)
   const [box, setBox] = useState<HighlightBox | null>(null)
+  const [narrow, setNarrow] = useState(false)
+  const [reserve, setReserve] = useState(0)
   const srcDoc = useMemo(() => (palette ? sampleSrcDoc(palette) : ""), [palette])
   const active = hoveredToken ?? pinnedToken
+
+  function closePanel() {
+    setPanel(null)
+    setPinnedToken(null)
+    setHoveredToken(null)
+    setBox(null)
+    frameRef.current?.element?.contentWindow?.postMessage(
+      { type: "palette-highlight", id: null, label: "", reserveBottom: 0 },
+      "*",
+    )
+  }
 
   useEffect(() => {
     document.title = SITE_TITLE
@@ -44,13 +57,33 @@ export function PalettePage() {
   }, [name])
 
   useEffect(() => {
+    const query = window.matchMedia("(max-width: 720px)")
+    const apply = () => {
+      const isNarrow = query.matches
+      setNarrow(isNarrow)
+      setReserve(isNarrow ? Math.round(window.innerHeight * 0.58) : 0)
+    }
+    apply()
+    query.addEventListener("change", apply)
+    window.addEventListener("resize", apply)
+    return () => {
+      query.removeEventListener("change", apply)
+      window.removeEventListener("resize", apply)
+    }
+  }, [])
+
+  useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key !== "Escape") return
+      if (panel) {
+        closePanel()
+        return
+      }
       setMenuOpen(false)
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [])
+  }, [panel])
 
   function openPanel(next: Exclude<Panel, null>) {
     setPanel(next)
@@ -82,10 +115,15 @@ export function PalettePage() {
         srcDoc={srcDoc}
         highlightId={panel === "details" ? (active?.id ?? null) : null}
         highlightLabel={active?.label ?? ""}
+        highlightReserve={panel === "details" ? reserve : 0}
+        onEscape={() => {
+          if (panel) closePanel()
+          else setMenuOpen(false)
+        }}
         onHighlightResult={(id, count, rect) => {
           if (id !== (active?.id ?? null)) return
           setMatchCount(count)
-          setBox(rect)
+          setBox(rect && rect.width >= 2 && rect.height >= 2 ? rect : null)
         }}
       />
 
@@ -135,14 +173,16 @@ export function PalettePage() {
         ) : null}
       </div>
 
-      {panel === "copy" ? <CopyOverlay palette={palette} onClose={() => setPanel(null)} /> : null}
+      {panel === "copy" ? <CopyOverlay palette={palette} onClose={closePanel} /> : null}
       {panel === "details" ? (
         <AboutPanel
           palette={palette}
           frameRef={frameRef}
           selectedId={active?.id ?? null}
+          anchorId={pinnedToken?.id ?? null}
           matchCount={matchCount}
           box={box}
+          narrow={narrow}
           onHover={(id, label) => {
             setMatchCount(null)
             setHoveredToken(id ? { id, label } : null)
@@ -152,12 +192,7 @@ export function PalettePage() {
             setPinnedToken((current) => (current?.id === id ? null : { id, label }))
             setHoveredToken(null)
           }}
-          onClose={() => {
-            setPanel(null)
-            setPinnedToken(null)
-            setHoveredToken(null)
-            setBox(null)
-          }}
+          onClose={closePanel}
         />
       ) : null}
       {panel === "examples" ? (

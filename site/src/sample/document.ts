@@ -1,3 +1,4 @@
+import { aboutItems } from "../data/about"
 import type { Palette, TokenLeaf } from "../data/palettes"
 
 function esc(value: string): string {
@@ -57,18 +58,49 @@ const HIGHLIGHT_SCRIPT = `
   document.body.append(label);
   let current = null;
   let currentId = null;
+  let reserveBottom = 0;
+  let placedFor = null;
   const safe = /^[A-Za-z0-9.]+$/;
   function rectOf(el) {
     const rect = el.getBoundingClientRect();
     return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
   }
-  function emit(id, nodes) {
-    const first = nodes && nodes[0];
+  function usable(el) {
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return false;
+    const style = getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return false;
+    return true;
+  }
+  function area(el) {
+    const rect = el.getBoundingClientRect();
+    return rect.width * rect.height;
+  }
+  function pick(nodes) {
+    const all = [...nodes].filter(usable);
+    const real = all.filter((el) => !el.closest("[data-specimens]"));
+    const pool = real.length ? real : all;
+    if (!pool.length) return null;
+    const modest = pool.filter((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.width <= window.innerWidth * 0.92 && rect.height <= window.innerHeight * 0.72;
+    });
+    const set = (modest.length ? modest : pool).slice().sort((a, b) => area(a) - area(b));
+    const band = window.innerHeight - reserveBottom;
+    const visible = set.filter((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < band && rect.right > 0 && rect.left < window.innerWidth;
+    });
+    return (visible.length ? visible : set)[0];
+  }
+  function emit(id, el) {
+    const rect = el ? rectOf(el) : null;
+    const ok = rect && rect.width >= 2 && rect.height >= 2;
     parent.postMessage({
       type: "palette-highlight-result",
       id: id,
-      count: nodes ? nodes.length : 0,
-      rect: first ? rectOf(first) : null
+      count: ok ? 1 : 0,
+      rect: ok ? rect : null
     }, "*");
   }
   function clearHits() {
@@ -77,36 +109,72 @@ const HIGHLIGHT_SCRIPT = `
     current = null;
     currentId = null;
   }
-  function place(el) {
+  function placeLabel(el) {
     const rect = el.getBoundingClientRect();
     label.style.top = Math.max(8, rect.top - 28) + "px";
     label.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 180)) + "px";
   }
+  function inBand(el) {
+    const rect = el.getBoundingClientRect();
+    const limit = window.innerHeight - reserveBottom;
+    return rect.top >= 8 && rect.bottom <= limit - 8 && rect.height <= limit - 16;
+  }
+  function scrollIntoBand(el) {
+    if (inBand(el)) return;
+    const rect = el.getBoundingClientRect();
+    const limit = Math.max(120, window.innerHeight - reserveBottom);
+    const available = Math.max(80, limit - 24);
+    const next = window.scrollY + rect.top - Math.max(16, (available - Math.min(rect.height, available)) / 2);
+    window.scrollTo({ top: Math.max(0, next), behavior: "auto" });
+  }
+  function publish() {
+    if (!current) return;
+    placeLabel(current);
+    emit(currentId, current);
+  }
   window.addEventListener("message", (event) => {
     const data = event.data;
     if (!data || data.type !== "palette-highlight") return;
-    clearHits();
+    reserveBottom = Number(data.reserveBottom) || 0;
     if (!data.id || !safe.test(data.id)) {
-      emit(data && data.id, []);
+      clearHits();
+      placedFor = null;
+      emit(data && data.id, null);
       return;
     }
-    const nodes = document.querySelectorAll('[data-token~="' + data.id + '"]');
-    nodes.forEach((el) => el.setAttribute("data-hit", "on"));
-    currentId = data.id;
-    if (nodes[0]) {
-      current = nodes[0];
-      label.textContent = data.label || data.id;
-      label.hidden = false;
-      current.scrollIntoView({ block: "center", behavior: "smooth" });
-      place(current);
+    if (currentId !== data.id) {
+      clearHits();
+      const nodes = document.querySelectorAll('[data-token~="' + data.id + '"]');
+      current = pick(nodes);
+      currentId = data.id;
+      placedFor = null;
+    } else if (!current || !current.isConnected) {
+      current = pick(document.querySelectorAll('[data-token~="' + data.id + '"]'));
+      placedFor = null;
     }
-    emit(data.id, nodes);
+    if (!current) {
+      emit(data.id, null);
+      return;
+    }
+    document.querySelectorAll("[data-hit]").forEach((el) => el.removeAttribute("data-hit"));
+    current.setAttribute("data-hit", "on");
+    label.textContent = data.label || data.id;
+    label.hidden = false;
+    if (placedFor !== data.id) {
+      scrollIntoBand(current);
+      placedFor = data.id;
+    }
+    requestAnimationFrame(publish);
   });
-  window.addEventListener("scroll", () => {
-    if (!current) return;
-    place(current);
-    emit(currentId, [current]);
-  }, true);
+  window.addEventListener("scroll", () => publish(), true);
+  window.addEventListener("resize", () => {
+    placedFor = null;
+    if (current) scrollIntoBand(current);
+    publish();
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") parent.postMessage({ type: "palette-escape" }, "*");
+  });
 })();
 </script>
 `
@@ -125,7 +193,7 @@ function kitBody(palette: Palette): string {
   const mark = markHtml(palette, `${p}-mark`)
   return `
     <a class="${p}-skip" href="#content">Skip to content</a>
-    <div class="${p}-shell" id="content" data-token="color.background color.foreground font.sans fontWeight.regular letterSpacing.body lineHeight.body space.6 space.9 space.18 space.24 space.30">
+    <div class="${p}-shell" id="content">
       <header class="${p}-header" data-token="space.6 space.14">
         <a class="${p}-brand" href="#content" data-token="color.foreground color.white fontSize.body fontWeight.medium letterSpacing.tight space.2 logo">
           ${mark}
@@ -313,9 +381,80 @@ function genericBody(palette: Palette): string {
   `
 }
 
+function presentTokens(html: string): Set<string> {
+  const found = new Set<string>()
+  for (const match of html.matchAll(/data-token="([^"]*)"/g)) {
+    for (const id of match[1].split(/\s+/)) {
+      if (id) found.add(id)
+    }
+  }
+  return found
+}
+
+function specimenSection(palette: Palette, html: string): string {
+  const present = presentTokens(html)
+  const missing = aboutItems(palette).filter((item) => !present.has(item.id))
+  if (missing.length === 0) return ""
+  const p = palette.classPrefix
+  const rows = missing
+    .map((item) => {
+      const id = esc(item.id)
+      const label = esc(item.label)
+      const value = esc(item.value)
+      if (item.swatch) {
+        return `<p class="${p}-specimen" data-token="${id}"><i style="background:${esc(item.swatch)}"></i><span>${label}</span></p>`
+      }
+      if (item.id.startsWith("fontSize.")) {
+        return `<p class="${p}-specimen" data-token="${id}"><span style="font-size:${value}">${label}</span></p>`
+      }
+      if (item.id.startsWith("space.")) {
+        return `<p class="${p}-specimen" data-token="${id}"><i style="width:${value}"></i><span>${label}</span></p>`
+      }
+      if (item.id.startsWith("radius.")) {
+        return `<p class="${p}-specimen" data-token="${id}"><i style="border-radius:${value}"></i><span>${label}</span></p>`
+      }
+      if (item.id.startsWith("letterSpacing.")) {
+        return `<p class="${p}-specimen" data-token="${id}"><span style="letter-spacing:${value}">Letter spacing</span></p>`
+      }
+      if (item.id.startsWith("lineHeight.")) {
+        return `<p class="${p}-specimen" data-token="${id}"><span style="line-height:${value};display:inline-block;max-width:12rem">Line height for body copy sits like this.</span></p>`
+      }
+      if (item.id.startsWith("font.")) {
+        return `<p class="${p}-specimen" data-token="${id}"><span style="font-family:${value}">Geist</span></p>`
+      }
+      return `<p class="${p}-specimen" data-token="${id}"><span>${label} ${value}</span></p>`
+    })
+    .join("")
+  return `<section class="${p}-specimens" data-specimens="true" aria-label="Specimens"><p class="${p}-section-label">Specimens</p><div class="${p}-specimen-grid">${rows}</div></section>`
+}
+
+function specimenCss(prefix: string): string {
+  return `
+.${prefix}-specimens { margin-top: 3rem; }
+.${prefix}-specimen-grid { display: flex; flex-wrap: wrap; gap: 0.8rem 1.25rem; align-items: center; }
+.${prefix}-specimen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  min-height: 1.75rem;
+  color: inherit;
+}
+.${prefix}-specimen i {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-sizing: border-box;
+  flex: none;
+}
+`
+}
+
 export function sampleSrcDoc(palette: Palette, innerHtml?: string): string {
   const bodyClass = innerHtml || palette.kit ? "" : "sample"
-  const body = innerHtml ?? (palette.kit ? kitBody(palette) : genericBody(palette))
+  const raw = innerHtml ?? (palette.kit ? kitBody(palette) : genericBody(palette))
+  const body = `${raw}${specimenSection(palette, raw)}`
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -324,6 +463,7 @@ export function sampleSrcDoc(palette: Palette, innerHtml?: string): string {
     <title>${esc(palette.meta.title)} sample</title>
     <style>
 ${styleText(palette.css)}
+${specimenCss(palette.classPrefix)}
 ${HIGHLIGHT_CSS}
     </style>
   </head>

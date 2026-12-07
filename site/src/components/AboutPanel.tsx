@@ -7,8 +7,10 @@ type AboutPanelProps = {
   palette: Palette
   frameRef: RefObject<SampleFrameHandle | null>
   selectedId: string | null
+  anchorId: string | null
   matchCount: number | null
   box: HighlightBox | null
+  narrow: boolean
   onSelect: (id: string, label: string) => void
   onHover: (id: string | null, label: string) => void
   onClose: () => void
@@ -18,8 +20,10 @@ export function AboutPanel({
   palette,
   frameRef,
   selectedId,
+  anchorId,
   matchCount,
   box,
+  narrow,
   onSelect,
   onHover,
   onClose,
@@ -28,46 +32,50 @@ export function AboutPanel({
   const [position, setPosition] = useState(dock("right"))
   const [side, setSide] = useState<"left" | "right">("right")
   const drag = useRef<{ dx: number; dy: number } | null>(null)
+  const placedFor = useRef<string | null>(null)
   const items = aboutItems(palette)
   const activeRef = useRef<HTMLButtonElement | null>(null)
+  const boxRef = useRef(box)
+  const selectedRef = useRef(selectedId)
+  boxRef.current = box
+  selectedRef.current = selectedId
+
+  function place(id: string, target: HighlightBox) {
+    if (narrow || drag.current || target.width < 2 || target.height < 2) return
+    if (placedFor.current === id) return
+    const panel = panelRef.current
+    const width = panel?.offsetWidth ?? 352
+    const margin = 16
+    const vw = window.innerWidth
+    const iframe = frameRef.current?.element?.getBoundingClientRect()
+    if (!iframe) return
+    const centerX = iframe.left + target.left + target.width / 2
+    const next: "left" | "right" = centerX < vw * 0.48 ? "right" : "left"
+    setSide(next)
+    setPosition({
+      x: next === "right" ? Math.max(margin, vw - width - margin) : margin,
+      y: next === "left" ? 96 : 20,
+    })
+    placedFor.current = id
+  }
 
   useEffect(() => {
-    function place() {
-      if (drag.current) return
-      const panel = panelRef.current
-      const width = panel?.offsetWidth ?? 352
-      const margin = 16
-      const vw = window.innerWidth
-      const iframe = frameRef.current?.element?.getBoundingClientRect()
-      let next: "left" | "right" = "right"
-      if (selectedId && box && iframe && box.width > 0) {
-        const centerX = iframe.left + box.left + box.width / 2
-        next = centerX < vw / 2 ? "right" : "left"
-        if (panel) {
-          const pr = panel.getBoundingClientRect()
-          const hx1 = iframe.left + box.left
-          const hy1 = iframe.top + box.top
-          const hx2 = hx1 + box.width
-          const hy2 = hy1 + box.height
-          const overlaps =
-            pr.left < hx2 - 8 && pr.right > hx1 + 8 && pr.top < hy2 - 8 && pr.bottom > hy1 + 8
-          const current = pr.left + pr.width / 2 < vw / 2 ? "left" : "right"
-          if (!overlaps && current === next) return
-        }
-      } else if (panel) {
-        const pr = panel.getBoundingClientRect()
-        if (pr.left + pr.width / 2 >= vw / 2) return
-      }
-      setSide(next)
-      setPosition({
-        x: next === "right" ? Math.max(margin, vw - width - margin) : margin,
-        y: next === "left" ? 96 : 20,
-      })
+    placedFor.current = null
+  }, [anchorId])
+
+  useEffect(() => {
+    if (!anchorId || anchorId !== selectedId || !box || box.width < 2) return
+    place(anchorId, box)
+  }, [anchorId, selectedId, box, narrow])
+
+  useEffect(() => {
+    function onResize() {
+      placedFor.current = null
+      if (anchorId && boxRef.current && boxRef.current.width >= 2) place(anchorId, boxRef.current)
     }
-    place()
-    window.addEventListener("resize", place)
-    return () => window.removeEventListener("resize", place)
-  }, [box, frameRef, selectedId])
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+  }, [anchorId, narrow])
 
   useEffect(() => {
     let frame = 0
@@ -75,22 +83,33 @@ export function AboutPanel({
       const svg = document.getElementById("about-arrow")
       const line = svg?.querySelector("line")
       const head = svg?.querySelector("polygon")
-      if (!svg || !line || !head || !selectedId || !box) {
+      const currentBox = boxRef.current
+      const currentId = selectedRef.current
+      const hide = () => {
         line?.setAttribute("visibility", "hidden")
         head?.setAttribute("visibility", "hidden")
+      }
+      if (!svg || !line || !head || !currentId || !currentBox || currentBox.width < 2 || currentBox.height < 2) {
+        hide()
         frame = window.requestAnimationFrame(draw)
         return
       }
       const item = activeRef.current?.getBoundingClientRect()
       const iframe = frameRef.current?.element?.getBoundingClientRect()
-      if (!item || !iframe) {
+      if (!item || !iframe || item.width < 2) {
+        hide()
         frame = window.requestAnimationFrame(draw)
         return
       }
       const fromX = item.left + item.width / 2
       const fromY = item.top + item.height / 2
-      const toX = iframe.left + box.left + box.width / 2
-      const toY = iframe.top + box.top + Math.min(box.height / 2, 28)
+      const toX = iframe.left + currentBox.left + currentBox.width / 2
+      const toY = iframe.top + currentBox.top + Math.min(currentBox.height / 2, 28)
+      if (!Number.isFinite(fromX) || !Number.isFinite(toX) || !Number.isFinite(toY)) {
+        hide()
+        frame = window.requestAnimationFrame(draw)
+        return
+      }
       const angle = Math.atan2(toY - fromY, toX - fromX)
       const tipX = toX - Math.cos(angle) * 10
       const tipY = toY - Math.sin(angle) * 10
@@ -111,9 +130,12 @@ export function AboutPanel({
     }
     frame = window.requestAnimationFrame(draw)
     return () => window.cancelAnimationFrame(frame)
-  }, [box, frameRef, selectedId])
+  }, [frameRef])
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (narrow) return
+    const target = event.target
+    if (target instanceof Element && target.closest("button")) return
     const rect = panelRef.current?.getBoundingClientRect()
     if (!rect) return
     drag.current = { dx: event.clientX - rect.left, dy: event.clientY - rect.top }
@@ -140,12 +162,13 @@ export function AboutPanel({
       </svg>
       <div
         ref={panelRef}
-        className="about-panel glass"
+        className={narrow ? "about-panel glass sheet" : "about-panel glass"}
         data-side={side}
         role="dialog"
         aria-labelledby="about-title"
-        style={{ left: position.x, top: position.y }}
+        style={narrow ? undefined : { left: position.x, top: position.y }}
       >
+        {narrow ? <div className="sheet-grip" aria-hidden="true" /> : null}
         <div
           className="overlay-head drag-handle"
           onPointerDown={onPointerDown}
@@ -153,7 +176,14 @@ export function AboutPanel({
           onPointerUp={onPointerUp}
         >
           <h2 id="about-title">Details</h2>
-          <button type="button" onClick={onClose}>
+          <button
+            type="button"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation()
+              onClose()
+            }}
+          >
             Close
           </button>
         </div>
