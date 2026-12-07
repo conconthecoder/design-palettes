@@ -25,10 +25,49 @@ export function AboutPanel({
   onClose,
 }: AboutPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null)
-  const [position, setPosition] = useState({ x: 36, y: 36 })
+  const [position, setPosition] = useState(dock("right"))
+  const [side, setSide] = useState<"left" | "right">("right")
   const drag = useRef<{ dx: number; dy: number } | null>(null)
   const items = aboutItems(palette)
   const activeRef = useRef<HTMLButtonElement | null>(null)
+
+  useEffect(() => {
+    function place() {
+      if (drag.current) return
+      const panel = panelRef.current
+      const width = panel?.offsetWidth ?? 352
+      const margin = 16
+      const vw = window.innerWidth
+      const iframe = frameRef.current?.element?.getBoundingClientRect()
+      let next: "left" | "right" = "right"
+      if (selectedId && box && iframe && box.width > 0) {
+        const centerX = iframe.left + box.left + box.width / 2
+        next = centerX < vw / 2 ? "right" : "left"
+        if (panel) {
+          const pr = panel.getBoundingClientRect()
+          const hx1 = iframe.left + box.left
+          const hy1 = iframe.top + box.top
+          const hx2 = hx1 + box.width
+          const hy2 = hy1 + box.height
+          const overlaps =
+            pr.left < hx2 - 8 && pr.right > hx1 + 8 && pr.top < hy2 - 8 && pr.bottom > hy1 + 8
+          const current = pr.left + pr.width / 2 < vw / 2 ? "left" : "right"
+          if (!overlaps && current === next) return
+        }
+      } else if (panel) {
+        const pr = panel.getBoundingClientRect()
+        if (pr.left + pr.width / 2 >= vw / 2) return
+      }
+      setSide(next)
+      setPosition({
+        x: next === "right" ? Math.max(margin, vw - width - margin) : margin,
+        y: next === "left" ? 96 : 20,
+      })
+    }
+    place()
+    window.addEventListener("resize", place)
+    return () => window.removeEventListener("resize", place)
+  }, [box, frameRef, selectedId])
 
   useEffect(() => {
     let frame = 0
@@ -101,7 +140,8 @@ export function AboutPanel({
       </svg>
       <div
         ref={panelRef}
-        className="about-panel"
+        className="about-panel glass"
+        data-side={side}
         role="dialog"
         aria-labelledby="about-title"
         style={{ left: position.x, top: position.y }}
@@ -112,7 +152,7 @@ export function AboutPanel({
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
         >
-          <h2 id="about-title">About</h2>
+          <h2 id="about-title">Details</h2>
           <button type="button" onClick={onClose}>
             Close
           </button>
@@ -165,4 +205,14 @@ export function AboutPanel({
 
 function svgDataUri(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
+function dock(side: "left" | "right") {
+  const margin = 16
+  const width = 352
+  const vw = typeof window === "undefined" ? 1280 : window.innerWidth
+  return {
+    x: side === "right" ? Math.max(margin, vw - width - margin) : margin,
+    y: side === "left" ? 96 : 20,
+  }
 }

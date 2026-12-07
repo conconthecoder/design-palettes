@@ -34,9 +34,9 @@ export function CopyOverlay({ palette, onClose }: CopyOverlayProps) {
   }
 
   return (
-    <div className="overlay-root">
+    <div className="overlay-root quiet-backdrop">
       <button className="overlay-backdrop" type="button" aria-label="Close" onClick={onClose} />
-      <div className="overlay-card" role="dialog" aria-labelledby="copy-title">
+      <div className="overlay-card glass" role="dialog" aria-labelledby="copy-title">
         <div className="overlay-head">
           <h2 id="copy-title">Copy</h2>
           <button type="button" onClick={onClose}>

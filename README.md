@@ -101,7 +101,7 @@ The showcase reads `palettes/*/tokens.json` and `meta.json`. A new folder become
 
 ## Showcase
 
-The site in `site/` is a white index of the templates. A template page is the sample, full bleed. Connor’s portrait sits in the corner and opens Go home, Copy, About, and Examples.
+The site in `site/` is a white index of the templates. A template page is the sample, full bleed. Connor’s portrait sits in the top-left corner and opens Go home, Copy, Details, and Examples.
 
 ```bash
 cd site

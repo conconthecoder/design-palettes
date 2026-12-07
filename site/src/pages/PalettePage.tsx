@@ -6,30 +6,28 @@ import { Credit } from "../components/Credit"
 import { ExamplesModal } from "../components/ExamplesModal"
 import { SampleFrame, type HighlightBox, type SampleFrameHandle } from "../components/SampleFrame"
 import { getPalette } from "../data/palettes"
-import { AVATAR_KEY, SITE_TITLE } from "../site"
+import { SITE_TITLE } from "../site"
 import { sampleSrcDoc } from "../sample/document"
 
-type Panel = "copy" | "about" | "examples" | null
+type Panel = "copy" | "details" | "examples" | null
+
+const MENU = [
+  { id: "home", label: "Go home", hint: "back to all templates" },
+  { id: "copy", label: "Copy", hint: "how to add it to your ai-generated websites simply" },
+  { id: "details", label: "Details", hint: "each of the style choices" },
+  { id: "examples", label: "Examples", hint: "see it in action" },
+] as const
 
 export function PalettePage() {
   const { name } = useParams()
   const palette = getPalette(name)
   const frameRef = useRef<SampleFrameHandle>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [pinned, setPinned] = useState(false)
   const [panel, setPanel] = useState<Panel>(null)
   const [pinnedToken, setPinnedToken] = useState<{ id: string; label: string } | null>(null)
   const [hoveredToken, setHoveredToken] = useState<{ id: string; label: string } | null>(null)
   const [matchCount, setMatchCount] = useState<number | null>(null)
   const [box, setBox] = useState<HighlightBox | null>(null)
-  const [showAvatar, setShowAvatar] = useState(() => {
-    try {
-      return localStorage.getItem(AVATAR_KEY) !== "0"
-    } catch {
-      return true
-    }
-  })
-  const leaveTimer = useRef(0)
   const srcDoc = useMemo(() => (palette ? sampleSrcDoc(palette) : ""), [palette])
   const active = hoveredToken ?? pinnedToken
 
@@ -39,41 +37,25 @@ export function PalettePage() {
 
   useEffect(() => {
     setMenuOpen(false)
-    setPinned(false)
     setPanel(null)
     setPinnedToken(null)
     setHoveredToken(null)
     setBox(null)
   }, [name])
 
-  function openMenu() {
-    window.clearTimeout(leaveTimer.current)
-    setMenuOpen(true)
-  }
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return
+      setMenuOpen(false)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
 
-  function scheduleClose() {
-    if (pinned) return
-    window.clearTimeout(leaveTimer.current)
-    leaveTimer.current = window.setTimeout(() => setMenuOpen(false), 220)
-  }
-
-  function toggleAvatar() {
-    setShowAvatar((current) => {
-      const next = !current
-      try {
-        localStorage.setItem(AVATAR_KEY, next ? "1" : "0")
-      } catch {
-        // Private mode can block storage. The toggle still applies for this visit.
-      }
-      return next
-    })
-  }
-
-  function openPanel(next: Panel) {
+  function openPanel(next: Exclude<Panel, null>) {
     setPanel(next)
     setMenuOpen(false)
-    setPinned(false)
-    if (next !== "about") {
+    if (next !== "details") {
       setPinnedToken(null)
       setHoveredToken(null)
       setBox(null)
@@ -98,7 +80,7 @@ export function PalettePage() {
         className="sample-frame"
         title={`${palette.meta.title} sample`}
         srcDoc={srcDoc}
-        highlightId={panel === "about" ? (active?.id ?? null) : null}
+        highlightId={panel === "details" ? (active?.id ?? null) : null}
         highlightLabel={active?.label ?? ""}
         onHighlightResult={(id, count, rect) => {
           if (id !== (active?.id ?? null)) return
@@ -107,61 +89,54 @@ export function PalettePage() {
         }}
       />
 
-      <div
-        className="face-anchor"
-        onMouseEnter={openMenu}
-        onMouseLeave={scheduleClose}
-      >
-        {showAvatar ? (
-          <button
-            className="face"
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="face-menu"
-            onClick={() => {
-              setPinned((value) => !value)
-              setMenuOpen(true)
-            }}
-          >
-            <img src="/connor.png" alt="Connor" width={56} height={56} />
-          </button>
-        ) : (
-          <button className="menu-fallback" type="button" onClick={openMenu}>
-            Menu
-          </button>
-        )}
+      <div className="face-anchor">
+        <button
+          className="face"
+          type="button"
+          aria-expanded={menuOpen}
+          aria-controls="face-menu"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <img src="/connor.png" alt="Connor" width={56} height={56} />
+        </button>
+        {menuOpen ? (
+          <>
+            <button className="menu-blur" type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} />
+            <nav id="face-menu" className="face-menu" aria-label="Template">
+              {MENU.map((item) => {
+                const hint = (
+                  <span className="hint" aria-hidden="true">
+                    {item.hint}
+                  </span>
+                )
+                if (item.id === "home") {
+                  return (
+                    <Link key={item.id} className="face-item" to="/">
+                      {item.label}
+                      {hint}
+                    </Link>
+                  )
+                }
+                return (
+                  <button
+                    key={item.id}
+                    className="face-item"
+                    type="button"
+                    onClick={() => openPanel(item.id)}
+                  >
+                    {item.label}
+                    {hint}
+                  </button>
+                )
+              })}
+              <Credit by={palette.meta.by} byUrl={palette.meta.byUrl} />
+            </nav>
+          </>
+        ) : null}
       </div>
 
-      <aside
-        id="face-menu"
-        className={menuOpen ? "slide open" : "slide"}
-        onMouseEnter={openMenu}
-        onMouseLeave={scheduleClose}
-      >
-        <nav>
-          <Link to="/" onClick={() => setMenuOpen(false)}>
-            Go home
-          </Link>
-          <button type="button" onClick={() => openPanel("copy")}>
-            Copy
-          </button>
-          <button type="button" onClick={() => openPanel("about")}>
-            About
-          </button>
-          <button type="button" onClick={() => openPanel("examples")}>
-            Examples
-          </button>
-        </nav>
-        <div className="slide-foot">
-          <button type="button" aria-pressed={showAvatar} onClick={toggleAvatar}>
-            {showAvatar ? "Hide portrait" : "Show portrait"}
-          </button>
-          <Credit by={palette.meta.by} byUrl={palette.meta.byUrl} />
-        </div>
-      </aside>
-
       {panel === "copy" ? <CopyOverlay palette={palette} onClose={() => setPanel(null)} /> : null}
-      {panel === "about" ? (
+      {panel === "details" ? (
         <AboutPanel
           palette={palette}
           frameRef={frameRef}

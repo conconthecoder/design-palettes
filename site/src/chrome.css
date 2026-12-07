@@ -35,6 +35,13 @@ a { text-decoration: none; }
   padding: 14vh 8vw 8rem;
 }
 
+.intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem 2rem;
+  flex-wrap: wrap;
+}
+
 .home h1 {
   margin: 0;
   max-width: 16rem;
@@ -42,6 +49,31 @@ a { text-decoration: none; }
   font-weight: 500;
   letter-spacing: -0.03em;
   line-height: 1.25;
+}
+
+.intro-point {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 0.15rem;
+  color: var(--ink);
+}
+
+.intro-arrow { display: block; overflow: visible; }
+.intro-arrow-right { width: 8.5rem; height: 3.6rem; }
+.intro-arrow-down { display: none; width: 2.6rem; height: 3.2rem; }
+
+.intro-point p { margin: 0.15rem 0 0; font-size: 13px; }
+.intro-point a {
+  margin-top: 0.2rem;
+  font-size: 13px;
+  border-bottom: 1px solid currentColor;
+}
+
+.hero {
+  display: block;
+  width: min(15rem, 70vw);
+  height: auto;
 }
 
 .cards {
@@ -64,13 +96,21 @@ a { text-decoration: none; }
 }
 
 .card h2 {
-  margin: 1.1rem 0 0;
+  margin: 1.15rem 0 0;
   font-size: 15px;
   font-weight: 500;
   letter-spacing: -0.02em;
 }
 
-.summary { margin: 0.45rem 0 0; max-width: 18rem; }
+.card .see-more {
+  margin-top: 0.05rem;
+  min-height: 2rem;
+  align-items: flex-start;
+}
+
+.card .credit { margin-top: 0.15rem; }
+
+.summary { margin: 0.85rem 0 0; max-width: 18rem; }
 
 .tags {
   display: flex;
@@ -115,9 +155,12 @@ a { text-decoration: none; }
 
 .face-anchor {
   position: fixed;
-  right: 1.25rem;
-  bottom: 1.25rem;
+  top: 1.25rem;
+  left: 1.25rem;
   z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .face, .avatar {
@@ -140,42 +183,51 @@ a { text-decoration: none; }
 
 .face img { width: 100%; height: 100%; display: block; }
 
-.menu-fallback {
-  min-height: 2.75rem;
-  padding: 0 0.8rem;
-  background: #fff;
-  color: #111;
-  border: 1px solid #111;
-}
+.face, .face-menu { position: relative; z-index: 1; }
 
-.slide {
+.menu-blur {
   position: fixed;
-  z-index: 50;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(16rem, 100%);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 1.5rem 1.25rem 6.5rem;
-  background: #fff;
-  color: #111;
-  border-left: 1px solid #111;
-  transform: translateX(100%);
-  transition: transform 180ms ease-out;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
-.slide.open { transform: none; }
+.face-menu {
+  display: grid;
+  margin-top: 0.75rem;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
 
-.slide nav, .slide-foot { display: grid; }
-
-.slide a, .slide button {
+.face-item {
+  position: relative;
   display: flex;
   align-items: center;
-  min-height: 2.75rem;
+  min-height: 2.5rem;
+  color: #fff;
   text-align: left;
 }
+
+.face-item .hint {
+  position: absolute;
+  left: calc(100% + 0.85rem);
+  top: 0.45rem;
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.face-item:hover .hint,
+.face-item:focus-visible .hint { opacity: 1; }
+
+.face-menu .credit { margin-top: 0.35rem; color: #fff; }
+.face-menu .credit a { color: #fff; }
 
 .overlay-root { position: fixed; inset: 0; z-index: 40; }
 
@@ -185,6 +237,20 @@ a { text-decoration: none; }
   width: 100%;
   height: 100%;
   background: rgba(0, 0, 0, 0.35);
+}
+
+.quiet-backdrop .overlay-backdrop { background: transparent; }
+
+.glass {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 24px rgba(0, 0, 0, 0.18),
+    0 28px 64px rgba(0, 0, 0, 0.28);
 }
 
 .overlay-card {
@@ -199,6 +265,16 @@ a { text-decoration: none; }
   color: #111;
   border: 1px solid #111;
   padding: 1.25rem 1.35rem 1.5rem;
+}
+
+.overlay-card.glass {
+  top: 1.5rem;
+  right: 1.5rem;
+  left: auto;
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(255, 255, 255, 0.86);
+  transform: perspective(1100px) rotateY(7deg) rotateX(2deg);
+  transform-origin: right center;
 }
 
 .examples-card { width: min(40rem, calc(100% - 2rem)); }
@@ -249,10 +325,18 @@ a { text-decoration: none; }
   max-height: min(72vh, 36rem);
   display: flex;
   flex-direction: column;
-  background: #fff;
   color: #111;
-  border: 1px solid #111;
   padding: 0.8rem 0.9rem 1rem;
+}
+
+.about-panel[data-side="right"] {
+  transform: perspective(1100px) rotateY(7deg) rotateX(2deg);
+  transform-origin: right center;
+}
+
+.about-panel[data-side="left"] {
+  transform: perspective(1100px) rotateY(-7deg) rotateX(2deg);
+  transform-origin: left center;
 }
 
 .drag-handle { cursor: grab; padding-bottom: 0.4rem; }
@@ -334,9 +418,12 @@ a { text-decoration: none; }
 @media (max-width: 700px) {
   .home { padding: 4.5rem 1.25rem 4rem; }
   .cards { margin-top: 4rem; }
-  .slide { width: min(18rem, 88vw); }
+  .intro-arrow-right { display: none; }
+  .intro-arrow-down { display: block; }
+  .face-item .hint { white-space: normal; max-width: 11rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .slide { transition: none; }
+  .about-panel[data-side],
+  .overlay-card.glass { transform: none; }
 }
